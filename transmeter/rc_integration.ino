@@ -1,10 +1,10 @@
 // Define the pins connected to the L298N motor driver for Motor A
-const int steeringSpeedOut = 5;   
-const int steeringOut1 = 6;
-const int steeringOut2 = 7;
-const int motorSpeedOut = 10;
-const int motorOut1 = 9;
-const int motorOut2 = 8;
+const int steeringSpeedOut = 10;   
+const int steeringOut1 = 8;
+const int steeringOut2 = 9;
+const int motorSpeedOut = 5;
+const int motorOut1 = 7;
+const int motorOut2 = 6;
 
 const int RH_ASK_MAX_MESSAGE_LEN = 12;
 
@@ -70,21 +70,18 @@ void integrateCar(int mid_lower, int mid_upper, PWMData receivedData){
   // Extract the PWM values into separate integer variables
   int receivedPwm1 = receivedData.pwm1;
   int receivedPwm2 = receivedData.pwm2;
-  Serial.print(mapData(receivedPwm1));
-  Serial.print("  Value for power  ");
-  Serial.println(mapData(receivedPwm2));
 
   if(receivedPwm1<mid_lower){
-    moveForward(mapData(receivedPwm1));
+    moveBackward(mapDataMotor(receivedPwm1));
   }
   if(receivedPwm1>mid_upper){
-    moveBackward(mapData(receivedPwm1));
+    moveForward(mapDataMotor(receivedPwm1));
   }
   if(receivedPwm2<mid_lower){
-    turnRight(mapData(receivedPwm2));
+    turnRight(mapDataSteering(receivedPwm2));
   }
   if(receivedPwm2>mid_upper){
-    turnLeft(mapData(receivedPwm2));
+    turnLeft(mapDataSteering(receivedPwm2));
   }
   if(receivedPwm2>mid_lower &&  receivedPwm2<mid_upper){
     goStraight();
@@ -94,7 +91,15 @@ void integrateCar(int mid_lower, int mid_upper, PWMData receivedData){
   }
 }
 
-int mapData(int data){
+int mapDataMotor(int data){
+  if(data<125){
+    return map(data, 0,125, 100, 0);
+  }else{
+    return map(data, 125, 255, 0, 100);
+  }
+}
+
+int mapDataSteering(int data){
   if(data<125){
     return map(data, 0,125, 255, 0);
   }else{
