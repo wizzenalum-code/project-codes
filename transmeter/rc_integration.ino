@@ -25,21 +25,7 @@ void setup() {
   pinMode(steeringSpeedOut, OUTPUT);
   pinMode(steeringOut1, OUTPUT);
   pinMode(steeringOut2, OUTPUT);
-
-  // Ensure car is on its initial state.
-  turnRight(100);
-  delay(1000);
-  goStraight();
-  delay(1000);
-  turnLeft(100);
-  delay(1000);
-  moveForward(220);
-  delay(1000);
-  stopCar();
-  delay(1000);
-  moveBackward(220);
-  delay(1000);
-
+  // autoSequance()
   stopCar();
   goStraight();
 
@@ -53,7 +39,7 @@ void setup() {
     Serial.println("RF driver initialized successfully. Waiting for data...");
   }
 
-  Serial.println("Car Control System Ready!");
+  // Serial.println("Car Control System Ready!");
 }
 
 void loop() {
@@ -65,48 +51,56 @@ void loop() {
   if (driver.recv(buf, &buflen)) {
     // Cast the received buffer back to the PWMData struct
     PWMData receivedData = *(PWMData*)buf;
+    integrateCar(110, 140, receivedData);
+    
 
-    // Extract the PWM values into separate integer variables
-    int receivedPwm1 = receivedData.pwm1;
-    int receivedPwm2 = receivedData.pwm2;
-
-    if(receivedPwm1 < 20 && receivedPwm2 >130){
-      Serial.println("turnLeft");
-      turnLeft(150);
-    }
-    if(receivedPwm2 < 20 && receivedPwm1 >130){
-      Serial.println("turnRight");
-      turnRight(150);
-    }
-
-    if(receivedPwm1 < 100 && receivedPwm2 >200){
-      Serial.println("moveForward");
-      moveForward(150);
-      delay(1000);
-    }
-
-    if(receivedPwm2 < 100 && receivedPwm1 >200){
-      Serial.println("moveBackward");
-      moveBackward(150);
-      delay(1000);
-    }
-
-    if(receivedPwm1<150 && receivedPwm1> 100 && receivedPwm2<150 && receivedPwm2>100){
-      Serial.println("STOPCar and straight");
-      goStraight();
-    }
-
-    // Print the received values
-    Serial.print("Received PWM1: ");
-    Serial.print(receivedPwm1);
-    Serial.print(" | Received PWM2: ");
-    Serial.println(receivedPwm2);
+    // // Print the received values
+    // Serial.print("Received PWM1: ");
+    // Serial.print(receivedPwm1);
+    // Serial.print(" | Received PWM2: ");
+    // Serial.println(receivedPwm2);
   }
   
 }
 
 
 // methods to control the car
+
+void integrateCar(int mid_lower, int mid_upper, PWMData receivedData){
+  // Extract the PWM values into separate integer variables
+  int receivedPwm1 = receivedData.pwm1;
+  int receivedPwm2 = receivedData.pwm2;
+  Serial.print(mapData(receivedPwm1));
+  Serial.print("  Value for power  ");
+  Serial.println(mapData(receivedPwm2));
+
+  if(receivedPwm1<mid_lower){
+    moveForward(mapData(receivedPwm1));
+  }
+  if(receivedPwm1>mid_upper){
+    moveBackward(mapData(receivedPwm1));
+  }
+  if(receivedPwm2<mid_lower){
+    turnRight(mapData(receivedPwm2));
+  }
+  if(receivedPwm2>mid_upper){
+    turnLeft(mapData(receivedPwm2));
+  }
+  if(receivedPwm2>mid_lower &&  receivedPwm2<mid_upper){
+    goStraight();
+  }
+  if(receivedPwm1>mid_lower &&  receivedPwm1<mid_upper){
+    stopCar();
+  }
+}
+
+int mapData(int data){
+  if(data<125){
+    return map(data, 0,125, 255, 0);
+  }else{
+    return map(data, 125, 255, 0, 255);
+  }
+}
 
 void goStraight(){
   digitalWrite(steeringOut1, LOW);
@@ -129,7 +123,7 @@ void turnLeft(int speed){
 void stopCar() {
   digitalWrite(motorOut1, LOW);
   digitalWrite(motorOut2, LOW);
-  analogWrite(motorSpeedOut, 0); // Ensure motor is off by setting speed to 0
+  analogWrite(motorSpeedOut, 0);
 }
 
 void moveForward(int speed) {
@@ -148,3 +142,18 @@ void moveBackward(int speed) {
   analogWrite(motorSpeedOut, speed);
 }
 
+void autoSequance(){
+  // Ensure car is on its initial state.
+  turnRight(100);
+  delay(1000);
+  goStraight();
+  delay(1000);
+  turnLeft(100);
+  delay(1000);
+  moveForward(220);
+  delay(1000);
+  stopCar();
+  delay(1000);
+  moveBackward(220);
+  delay(1000);
+}
